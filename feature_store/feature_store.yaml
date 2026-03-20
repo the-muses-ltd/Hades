@@ -1,0 +1,11 @@
+project: hades
+provider: local
+registry:
+  registry_type: file
+  path: feature_store/data/registry.db
+online_store:
+  type: redis
+  connection_string: localhost:6379
+offline_store:
+  type: file
+entity_key_serialization_version: 2

@@ -1,0 +1,33 @@
+# Feast Server Configuration
+feast:
+  featureStore:
+    project: hades
+    provider: gcp  # 'local' for dev
+    onlineStore:
+      type: redis
+      connectionString: redis:6379
+    offlineStore:
+      type: file  # 'bigquery' for prod
+    registry:
+      registryType: file
+      path: /feast/data/registry.db
+
+  server:
+    replicaCount: 1
+    image:
+      repository: feastdev/feature-server
+      tag: "0.40.0"
+    service:
+      type: ClusterIP
+      port: 6566
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+
+  redis:
+    enabled: true
+    architecture: standalone

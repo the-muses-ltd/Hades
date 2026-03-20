@@ -1,0 +1,48 @@
+# ArgoCD Configuration
+argo-cd:
+  server:
+    service:
+      type: LoadBalancer
+    extraArgs:
+      - --insecure  # For local dev; use TLS in production
+
+  configs:
+    repositories:
+      hades-repo:
+        url: https://github.com/the-muses-ltd/Hades.git
+        type: git
+
+  applicationSet:
+    enabled: true
+
+# ArgoCD Applications
+applications:
+  - name: hades-monitoring
+    namespace: argocd
+    project: default
+    source:
+      repoURL: https://github.com/the-muses-ltd/Hades.git
+      targetRevision: main
+      path: infrastructure/kustomize/overlays/dev
+    destination:
+      server: https://kubernetes.default.svc
+      namespace: monitoring
+    syncPolicy:
+      automated:
+        prune: true
+        selfHeal: true
+
+  - name: hades-ml-services
+    namespace: argocd
+    project: default
+    source:
+      repoURL: https://github.com/the-muses-ltd/Hades.git
+      targetRevision: main
+      path: infrastructure/kustomize/overlays/dev
+    destination:
+      server: https://kubernetes.default.svc
+      namespace: default
+    syncPolicy:
+      automated:
+        prune: true
+        selfHeal: true

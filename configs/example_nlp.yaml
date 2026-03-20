@@ -1,0 +1,27 @@
+pipeline_name: nlp-classification
+model_name: text-classifier
+experiment_name: nlp-experiments
+data_source: data/sample_text.csv
+target_column: label
+feature_columns:
+  - text
+model_type: pytorch
+hyperparams:
+  learning_rate: 0.001
+  batch_size: 32
+  max_length: 512
+training_config:
+  max_epochs: 10
+  early_stopping_patience: 3
+  log_to_mlflow: true
+serving_config:
+  model_format: pytorch
+  min_replicas: 1
+  max_replicas: 5
+validation_expectations:
+  - type: expect_column_to_exist
+    kwargs:
+      column: text
+  - type: expect_column_to_exist
+    kwargs:
+      column: label

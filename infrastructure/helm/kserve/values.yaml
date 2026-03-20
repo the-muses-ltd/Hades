@@ -1,0 +1,40 @@
+# KServe Configuration Values
+kserve:
+  controller:
+    image: kserve/kserve-controller
+    tag: v0.14.0
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+
+  modelmesh:
+    enabled: false  # Using serverless mode
+
+  ingress:
+    ingressGateway: knative-serving/knative-ingress-gateway
+    ingressService: istio-ingressgateway.istio-system.svc.cluster.local
+    ingressClassName: istio
+
+  defaultDeploymentMode: Serverless
+
+# Inference service defaults
+inferenceServiceDefaults:
+  predictor:
+    minReplicas: 1
+    maxReplicas: 5
+    scaleTarget: 10  # concurrent requests per pod
+    scaleMetric: concurrency
+    timeout: 60
+
+# Canary deployment defaults
+canaryDefaults:
+  initialTrafficPercent: 10
+  trafficIncrementPercent: 20
+  trafficIncrementIntervalMinutes: 15
+  rollbackOnMetricDegradation: true
+  rollbackMetric: model_accuracy
+  rollbackThreshold: 0.05

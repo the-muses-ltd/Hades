@@ -1,0 +1,47 @@
+# Kubeflow Pipelines Configuration
+kubeflowPipelines:
+  version: "2.3.0"
+  namespace: kubeflow
+
+  objectStore:
+    host: minio
+    port: 9000
+    bucket: hades-mlflow-artifacts
+    accessKey: minioadmin
+    secretKey: minioadmin
+
+  database:
+    host: postgres
+    port: 5432
+    username: hades
+    password: hades
+    dbName: kubeflow_pipelines
+
+# Katib Configuration
+katib:
+  version: "0.18.0"
+  namespace: kubeflow
+
+  controller:
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+
+  suggestion:
+    defaultAlgorithm: random
+    algorithms:
+      - name: random
+        image: docker.io/kubeflowkatib/suggestion-hyperopt
+      - name: bayesianoptimization
+        image: docker.io/kubeflowkatib/suggestion-skopt
+      - name: tpe
+        image: docker.io/kubeflowkatib/suggestion-hyperopt
+      - name: cmaes
+        image: docker.io/kubeflowkatib/suggestion-goptuna
+
+  metricsCollector:
+    defaultCollector: StdOut

@@ -1,0 +1,100 @@
+version: "3.9"
+
+services:
+  # ── Object Storage (S3-compatible) ──────────────────────────
+  minio:
+    image: minio/minio:latest
+    container_name: hades-minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  minio-setup:
+    image: minio/mc:latest
+    container_name: hades-minio-setup
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 minioadmin minioadmin;
+      mc mb --ignore-existing local/hades-mlflow-artifacts;
+      mc mb --ignore-existing local/hades-dvc-data;
+      mc mb --ignore-existing local/hades-feast-registry;
+      mc mb --ignore-existing local/hades-models;
+      exit 0;
+      "
+
+  # ── PostgreSQL (MLflow + Feast backend) ─────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: hades-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: hades
+      POSTGRES_PASSWORD: hades
+      POSTGRES_DB: hades
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./local/init-db.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hades"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Redis (Feast online store) ──────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: hades-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── MLflow Tracking Server ──────────────────────────────────
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.17.0
+    container_name: hades-mlflow
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    ports:
+      - "5000:5000"
+    environment:
+      MLFLOW_BACKEND_STORE_URI: postgresql://hades:hades@postgres:5432/mlflow
+      MLFLOW_DEFAULT_ARTIFACT_ROOT: s3://hades-mlflow-artifacts
+      AWS_ACCESS_KEY_ID: minioadmin
+      AWS_SECRET_ACCESS_KEY: minioadmin
+      MLFLOW_S3_ENDPOINT_URL: http://minio:9000
+    command: >
+      mlflow server
+      --host 0.0.0.0
+      --port 5000
+      --backend-store-uri postgresql://hades:hades@postgres:5432/mlflow
+      --default-artifact-root s3://hades-mlflow-artifacts
+      --serve-artifacts
+
+volumes:
+  minio-data:
+  postgres-data:
+  redis-data:

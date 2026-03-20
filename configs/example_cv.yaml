@@ -1,0 +1,24 @@
+pipeline_name: cv-classification
+model_name: image-classifier
+experiment_name: cv-experiments
+data_source: data/sample_images/
+target_column: label
+feature_columns: []
+model_type: pytorch
+hyperparams:
+  learning_rate: 0.0001
+  batch_size: 16
+  image_size: 224
+  pretrained: true
+training_config:
+  max_epochs: 20
+  early_stopping_patience: 5
+  log_to_mlflow: true
+serving_config:
+  model_format: pytorch
+  min_replicas: 2
+  max_replicas: 10
+validation_expectations:
+  - type: expect_table_row_count_to_be_between
+    kwargs:
+      min_value: 500

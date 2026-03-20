@@ -1,0 +1,26 @@
+pipeline_name: tabular-classification
+model_name: tabular-classifier
+experiment_name: tabular-experiments
+data_source: data/sample_tabular.csv
+target_column: target
+feature_columns: []
+model_type: sklearn
+hyperparams:
+  n_estimators: 100
+  max_depth: 10
+  random_state: 42
+training_config:
+  max_epochs: 1
+  log_to_mlflow: true
+serving_config:
+  model_format: sklearn
+  min_replicas: 1
+  max_replicas: 3
+validation_expectations:
+  - type: expect_table_row_count_to_be_between
+    kwargs:
+      min_value: 100
+  - type: expect_column_values_to_not_be_null
+    kwargs:
+      column: target
+      mostly: 0.99
