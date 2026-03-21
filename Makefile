@@ -40,11 +40,23 @@ test-all: ## Run all tests
 
 # ─── Local Environment ────────────────────────────────────────
 
-local-up: ## Start local kind cluster and all services
-	bash local/setup-local.sh
+local-up: ## Start all local services (docker compose)
+	docker compose -f docker-compose.local.yml up -d
+	@echo ""
+	@echo "=========================================="
+	@echo " Services Available"
+	@echo "=========================================="
+	@echo " MinIO Console:    http://localhost:9001  (minioadmin/minioadmin)"
+	@echo " MinIO API:        http://localhost:9000"
+	@echo " MLflow UI:        http://localhost:5000"
+	@echo " PostgreSQL:       localhost:5432         (hades/hades)"
+	@echo " Redis:            localhost:6379"
+	@echo " Prometheus:       http://localhost:9090"
+	@echo " Grafana:          http://localhost:3000  (admin/admin)"
+	@echo "=========================================="
 
 local-down: ## Tear down local environment
-	bash local/teardown-local.sh
+	docker compose -f docker-compose.local.yml down -v
 
 local-test: test ## Run full E2E test on local cluster
 	cd src && $(UV) run $(PYTEST) ../tests/integration/ -m integration -v

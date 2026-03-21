@@ -1,5 +1,8 @@
 version: "3.9"
 
+# Usage: docker compose -f docker-compose.local.yml up -d
+# All services start automatically with health checks and dependencies.
+
 services:
   # ── Object Storage (S3-compatible) ──────────────────────────
   minio:
@@ -71,7 +74,10 @@ services:
 
   # ── MLflow Tracking Server ──────────────────────────────────
   mlflow:
-    image: ghcr.io/mlflow/mlflow:v2.17.0
+    build:
+      context: ./local
+      dockerfile: Dockerfile.mlflow
+    image: hades-mlflow:local
     container_name: hades-mlflow
     depends_on:
       postgres:
@@ -94,7 +100,48 @@ services:
       --default-artifact-root s3://hades-mlflow-artifacts
       --serve-artifacts
 
+  # ── Prometheus (Metrics) ────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: hades-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./local/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=7d"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:9090/-/healthy"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Grafana (Dashboards) ────────────────────────────────────
+  grafana:
+    image: grafana/grafana:latest
+    container_name: hades-grafana
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    ports:
+      - "3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./local/grafana-datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
 volumes:
   minio-data:
   postgres-data:
   redis-data:
+  prometheus-data:
+  grafana-data:
